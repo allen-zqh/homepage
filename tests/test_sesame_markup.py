@@ -1,6 +1,7 @@
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +34,7 @@ class SesameMarkupTests(unittest.TestCase):
     def test_sprite_and_controller_are_locally_available(self):
         stages = [attrs for _, attrs in self.page.elements if 'data-sesame-stage' in attrs]
         self.assertEqual(len(stages), 1)
-        self.assertTrue((ROOT / stages[0]['data-sesame-image']).is_file())
+        self.assertTrue((ROOT / urlsplit(stages[0]['data-sesame-image']).path).is_file())
         scripts = [attrs for tag, attrs in self.page.elements if tag == 'script' and attrs.get('src', '').split('?')[0] == 'js/sesame.js']
         self.assertEqual(len(scripts), 1)
         self.assertIn('defer', scripts[0])

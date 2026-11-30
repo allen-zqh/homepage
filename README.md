@@ -31,9 +31,9 @@ Then open [http://localhost:8000](http://localhost:8000) in a browser. Press `Co
 
 ## Updating the site
 
-The navigation bar includes a small comic-style Sesame (芝麻) companion. Click the cat to cycle through idle, run, wave, and jump. Its hover tooltip shows only its name: Sesame in English or 芝麻 in Chinese. The cat stays within its own area, and reduced-motion preferences and background tabs suspend animation. Its accessible labels follow the selected language. The tab favicon is intentionally transparent; the original icon files are retained.
+Click Sesame (芝麻) in the navigation bar to cycle through idle, run, wave, jump, stretch, sleep, scratch the board, and lick a treat. Only running moves the cat along the navigation bar. The tooltip shows only its name; accessible action labels follow the selected language. Reduced-motion preferences and background tabs suspend animation. The tab favicon is intentionally transparent; the original icon files are retained.
 
-The companion uses `assets/sesame/sprites.png` (four columns and four action rows), `css/sesame.css`, and `js/sesame.js`. Generation prompts are recorded in `assets/sesame/generation-prompt.txt`. These are website-only assets; the installed Sesame pet is not modified.
+The companion uses `assets/sesame/actions.webp` (four frames across and eight actions down), `css/sesame.css`, and `js/sesame.js`. The original four-action reference and the generation prompts are kept in `assets/sesame/`. These are website-only assets; the installed Sesame pet is not modified.
 
 - Edit English academic content in `html/home.html` and its Chinese counterpart in `html/home-zh.html`.
 - Keep section IDs and publication anchors identical in both content files so in-page links continue to work when switching languages.

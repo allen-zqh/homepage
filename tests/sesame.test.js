@@ -30,7 +30,7 @@ function fixture(options = {}) {
     const sprite = new Element();
     const html = { lang: options.lang ?? 'en' };
     cat.sprite = sprite;
-    stage.dataset.sesameImage = 'assets/sesame/sprites.png';
+    stage.dataset.sesameImage = 'assets/sesame/actions.webp';
     const document = {
         documentElement: html,
         hidden: false,
@@ -68,11 +68,11 @@ function fixture(options = {}) {
     };
 }
 
-test('cat action cycles through idle, run, wave, jump and wraps', () => {
-    assert.equal(nextAction('idle'), 'run');
-    assert.equal(nextAction('run'), 'wave');
-    assert.equal(nextAction('wave'), 'jump');
-    assert.equal(nextAction('jump'), 'idle');
+test('click cycle visits eight actions in sprite-sheet order before returning to idle', () => {
+    const actions = ['idle', 'run', 'wave', 'jump', 'stretch', 'sleep', 'scratch', 'treat', 'idle'];
+    for (let i = 0; i < actions.length - 1; i++) {
+        assert.equal(nextAction(actions[i]), actions[i + 1]);
+    }
 });
 
 test('movement stays in stage and reverses at both ends', () => {
@@ -82,11 +82,72 @@ test('movement stays in stage and reverses at both ends', () => {
     assert.deepEqual(advancePosition(50, 1, 1, 0), { x: 0, facing: 1 });
 });
 
-test('sprite frames use four columns and four action rows', () => {
+test('sprite frames retain the timing of the original actions', () => {
     assert.equal(frameIndex('idle', 0), 0);
     assert.equal(frameIndex('run', 420), 3);
     assert.equal(frameIndex('wave', 440), 2);
     assert.equal(frameIndex('jump', 540), 3);
+});
+
+test('each action starts on the first frame of its own atlas row', () => {
+    const f = fixture();
+    initializeSesame(f.document, f.window);
+    for (const y of [0, 14.285714, 28.571429, 42.857143, 57.142857, 71.428571, 85.714286, 100, 0]) {
+        const [column, row] = f.sprite.style.backgroundPosition.split(' ').map(Number.parseFloat);
+        assert.equal(column, 0);
+        assert.ok(Math.abs(row - y) < 0.00001, `expected row at ${y}%, got ${row}%`);
+        f.cat.dispatch('click');
+    }
+});
+
+test('stretch, sleep, scratch and treat animate through four frames without leaving the running position', () => {
+    const f = fixture();
+    initializeSesame(f.document, f.window);
+    f.cat.dispatch('click'); // run
+    let time = 0;
+    f.frame(time);
+    f.frame(time += 100);
+    const location = f.cat.style.getPropertyValue('--sesame-x');
+    assert.ok(Number.parseFloat(location) > 0);
+    f.cat.dispatch('click'); // wave
+    f.cat.dispatch('click'); // jump
+    for (const action of ['stretch', 'sleep', 'scratch', 'treat']) {
+        f.cat.dispatch('click');
+        assert.equal(f.cat.dataset.action, action);
+        const columns = new Set();
+        for (let i = 0; i <= 40; i++) {
+            f.frame(time += 100);
+            columns.add(Math.round(Number.parseFloat(f.sprite.style.backgroundPosition)));
+            assert.equal(f.cat.style.getPropertyValue('--sesame-x'), location);
+        }
+        assert.deepEqual([...columns], [0, 33, 67, 100]);
+    }
+});
+
+test('curled sleep rises gradually, settles, and freezes under reduced motion', () => {
+    const f = fixture();
+    initializeSesame(f.document, f.window);
+    for (let i = 0; i < 5; i++) f.cat.dispatch('click');
+    assert.equal(f.cat.dataset.action, 'sleep');
+    const sample = () => Number(f.sprite.style.getPropertyValue('--sesame-breath-height'));
+    const heights = [];
+    for (let time = 0; time <= 3600; time += 100) {
+        f.frame(time);
+        heights.push(sample());
+    }
+    // At phone size, the sleeping silhouette is ~28px tall. Its rise should
+    // be visible (over 3px), without a single conspicuous jump.
+    assert.ok((heights[18] - heights[0]) * 28 > 3);
+    assert.ok(heights[9] > heights[0] && heights[9] < heights[18]);
+    assert.ok(heights[27] < heights[18] && heights[27] > heights[36]);
+    assert.ok(Math.abs(heights[36] - heights[0]) < 0.001);
+    assert.ok(heights.every((h, i) => !i || Math.abs(h - heights[i - 1]) * 28 < 1));
+    f.frame(3700);
+    f.reduce(true);
+    const frozen = sample();
+    f.frame(4900);
+    assert.equal(sample(), frozen);
+    assert.equal(f.pending.size, 0);
 });
 
 test('controller cycles action and bounds movement using actual widths', () => {
@@ -141,7 +202,7 @@ test('mouse click plays the selected action and run resumes travel after pointer
     f.frame(100);
     f.frame(200);
     assert.equal(f.cat.dataset.action, 'run');
-    assert.deepEqual(f.sprite.style.backgroundPosition.split(' ').map(Number.parseFloat).map(Math.round), [33, 33]);
+    assert.deepEqual(f.sprite.style.backgroundPosition.split(' ').map(Number.parseFloat).map(Math.round), [33, 14]);
     assert.equal(f.cat.style.getPropertyValue('--sesame-x'), '0px');
     f.cat.dispatch('pointerleave');
     assert.equal(f.stage.dataset.paused, 'false');
@@ -158,7 +219,7 @@ test('keyboard focus holds travel while action frames keep playing', () => {
     f.frame(100);
     f.frame(200);
     assert.equal(f.cat.style.getPropertyValue('--sesame-x'), '0px');
-    assert.deepEqual(f.sprite.style.backgroundPosition.split(' ').map(Number.parseFloat).map(Math.round), [33, 33]);
+    assert.deepEqual(f.sprite.style.backgroundPosition.split(' ').map(Number.parseFloat).map(Math.round), [33, 14]);
     assert.equal(f.stage.dataset.paused, 'false');
     f.cat.dispatch('blur');
     f.frame(300);
@@ -199,6 +260,23 @@ test('initializing twice does not duplicate handlers or frame loops', () => {
     f.cat.dispatch('click');
     assert.equal(f.cat.dataset.action, 'run');
     assert.equal(f.pending.size, 1);
+});
+
+test('new actions have English and Chinese accessible descriptions but a name-only tooltip', () => {
+    const f = fixture();
+    initializeSesame(f.document, f.window);
+    f.reduce(true);
+    for (let i = 0; i < 3; i++) f.cat.dispatch('click'); // jump
+    for (const [en, zh] of [[/stretch/i, /伸/], [/sleep/i, /睡/], [/scratch/i, /抓/], [/lick.*treat/i, /舔.*猫条/]]) {
+        f.cat.dispatch('click');
+        assert.match(f.cat.attributes['aria-label'], en);
+        assert.equal(f.cat.attributes.title, 'Sesame');
+        f.language('zh-CN');
+        assert.match(f.cat.attributes['aria-label'], zh);
+        assert.equal(f.cat.attributes.title, '芝麻');
+        assert.equal(f.pending.size, 0);
+        f.language('en');
+    }
 });
 
 test('failed image disables cat with localized accessible fallback', () => {

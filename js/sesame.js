@@ -1,16 +1,26 @@
 /* A small, self-contained controller for the navbar's Sesame sprite. */
-const SESAME_ACTIONS = ['idle', 'run', 'wave', 'jump'];
-const SESAME_FRAME_MS = { idle: 450, run: 140, wave: 220, jump: 180 };
+const SESAME_ACTIONS = ['idle', 'run', 'wave', 'jump', 'stretch', 'sleep', 'scratch', 'treat'];
+const SESAME_FRAME_MS = {
+    idle: 450, run: 140, wave: 220, jump: 180,
+    stretch: 320, sleep: 900, scratch: 160, treat: 240,
+};
 const SESAME_LABELS = {
     en: {
         cat: 'Sesame',
-        actions: { idle: 'idle', run: 'run', wave: 'wave', jump: 'jump' },
+        actions: {
+            idle: 'idle', run: 'run', wave: 'wave', jump: 'jump',
+            stretch: 'stretching', sleep: 'curled up asleep',
+            scratch: 'scratching the board', treat: 'licking a cat treat',
+        },
         next: 'Click for the next action',
         fallback: 'animation unavailable',
     },
     zh: {
         cat: '芝麻',
-        actions: { idle: '休息', run: '跑步', wave: '挥手', jump: '跳跃' },
+        actions: {
+            idle: '休息', run: '跑步', wave: '挥手', jump: '跳跃',
+            stretch: '伸懒腰', sleep: '蜷着睡觉', scratch: '挠猫抓板', treat: '舔猫条',
+        },
         next: '点击切换动作',
         fallback: '动画暂不可用',
     },
@@ -101,7 +111,12 @@ function initializeSesame(doc, win) {
         cat.style.setProperty('--sesame-facing', String(facing));
         const row = SESAME_ACTIONS.indexOf(action);
         const column = frameIndex(action, elapsed);
-        sprite.style.backgroundPosition = `${column * 100 / 3}% ${row * 100 / 3}%`;
+        sprite.style.backgroundPosition = `${column * 100 / 3}% ${row * 100 / (SESAME_ACTIONS.length - 1)}%`;
+        if (action === 'sleep') {
+            // One smooth breath per four drawn frames, on the same pause-aware clock.
+            const phase = elapsed * 2 * Math.PI / (4 * SESAME_FRAME_MS.sleep);
+            sprite.style.setProperty('--sesame-breath-height', (1.03 - 0.07 * Math.cos(phase)).toFixed(4));
+        }
         stage.dataset.paused = String(isPaused());
     }
 

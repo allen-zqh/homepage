@@ -42,15 +42,21 @@
     display: block;
     width: 100%;
     height: 100%;
-    background-image: url('../assets/sesame/sprites.png');
+    background-image: url('../assets/sesame/actions.webp?v=2');
     background-repeat: no-repeat;
-    background-size: 400% 400%;
+    background-size: 400% 800%;
     background-position: 0 0;
     pointer-events: none;
 }
 
 .sesame-cat[data-action="run"] .sesame-sprite {
     transform: scaleX(var(--sesame-facing));
+}
+
+.sesame-cat[data-action="sleep"] .sesame-sprite {
+    /* The belly touches the ground at 89% of the transparent frame's height. */
+    transform-origin: 55% 89%;
+    transform: scaleY(var(--sesame-breath-height, 1));
 }
 
 .sesame-cat:focus-visible {
