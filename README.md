@@ -31,9 +31,9 @@ Then open [http://localhost:8000](http://localhost:8000) in a browser. Press `Co
 
 ## Updating the site
 
-Click Sesame (芝麻) in the navigation bar to cycle through idle, run, wave, jump, stretch, sleep, scratch the board, and lick a treat. Only running moves the cat along the navigation bar. The tooltip shows only its name; accessible action labels follow the selected language. Reduced-motion preferences and background tabs suspend animation. The tab favicon is intentionally transparent; the original icon files are retained.
+Click Sesame (芝麻) in the navigation bar to cycle through twelve actions. After idle, run, wave, jump, stretch, sleep, scratch the board, and lick a treat come four short scenes: puff up, miss a pounce and wash a paw, chase her tail, and peek out of a box. Click again to return to idle. Only running moves her along the navigation bar. The tooltip shows only her name; accessible action labels follow the selected language. Reduced-motion preferences and background tabs suspend animation. The tab favicon is intentionally transparent; the original icon files are retained.
 
-The companion uses `assets/sesame/actions.webp` (four frames across and eight actions down), `css/sesame.css`, and `js/sesame.js`. The original four-action reference and the generation prompts are kept in `assets/sesame/`. These are website-only assets; the installed Sesame pet is not modified.
+The first eight actions use `assets/sesame/actions.webp` (four frames per row); the four new scenes use `assets/sesame/stories.webp` (six poses per row, with individually timed holds). If the second sheet is unavailable, the first eight actions still work. [Preview the four scenes side by side](assets/sesame/stories-preview.gif). Animation timing lives in `js/sesame.js`, display size in `css/sesame.css`, and art references in `assets/sesame/`. These are website-only assets; the installed Sesame pet is not modified.
 
 - Edit English academic content in `html/home.html` and its Chinese counterpart in `html/home-zh.html`.
 - Keep section IDs and publication anchors identical in both content files so in-page links continue to work when switching languages.

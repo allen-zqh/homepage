@@ -49,6 +49,11 @@
     pointer-events: none;
 }
 
+.sesame-cat[data-sheet="stories"] .sesame-sprite {
+    background-image: url('../assets/sesame/stories.webp');
+    background-size: 600% 400%;
+}
+
 .sesame-cat[data-action="run"] .sesame-sprite {
     transform: scaleX(var(--sesame-facing));
 }

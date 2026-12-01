@@ -31,6 +31,7 @@ function fixture(options = {}) {
     const html = { lang: options.lang ?? 'en' };
     cat.sprite = sprite;
     stage.dataset.sesameImage = 'assets/sesame/actions.webp';
+    if (!options.noStories) stage.dataset.sesameStoriesImage = 'assets/sesame/stories.webp';
     const document = {
         documentElement: html,
         hidden: false,
@@ -47,9 +48,17 @@ function fixture(options = {}) {
     let observer;
     let resizeObserver;
     let mediaListener;
+    let storiesImage;
     const media = { matches: false, addEventListener(_name, fn) { mediaListener = fn; } };
     class Image {
-        set src(value) { this.source = value; if (options.imageFails) this.onerror?.(); else this.onload?.(); }
+        set src(value) {
+            if (value === stage.dataset.sesameStoriesImage) {
+                storiesImage = this;
+                if (options.storiesPending) return;
+                if (options.storiesFail) { this.onerror?.(); return; }
+            }
+            if (options.imageFails) this.onerror?.(); else this.onload?.();
+        }
     }
     const window = {
         requestAnimationFrame(fn) { const id = ++nextId; pending.set(id, fn); return id; },
@@ -65,11 +74,12 @@ function fixture(options = {}) {
         language(value) { html.lang = value; observer?.(); },
         resize(width) { stage.clientWidth = width; resizeObserver?.(); },
         reduce(value) { media.matches = value; mediaListener?.(); },
+        loadStories() { storiesImage?.onload?.(); },
     };
 }
 
-test('click cycle visits eight actions in sprite-sheet order before returning to idle', () => {
-    const actions = ['idle', 'run', 'wave', 'jump', 'stretch', 'sleep', 'scratch', 'treat', 'idle'];
+test('click cycle appends the four stories after treat and returns to idle', () => {
+    const actions = ['idle', 'run', 'wave', 'jump', 'stretch', 'sleep', 'scratch', 'treat', 'puff', 'miss', 'tail', 'box', 'idle'];
     for (let i = 0; i < actions.length - 1; i++) {
         assert.equal(nextAction(actions[i]), actions[i + 1]);
     }
@@ -89,14 +99,98 @@ test('sprite frames retain the timing of the original actions', () => {
     assert.equal(frameIndex('jump', 540), 3);
 });
 
-test('each action starts on the first frame of its own atlas row', () => {
+test('classic actions keep the same eight rows and four-frame sheet', () => {
     const f = fixture();
     initializeSesame(f.document, f.window);
-    for (const y of [0, 14.285714, 28.571429, 42.857143, 57.142857, 71.428571, 85.714286, 100, 0]) {
+    for (const y of [0, 14.285714, 28.571429, 42.857143, 57.142857, 71.428571, 85.714286, 100]) {
+        assert.equal(f.cat.dataset.sheet, 'classic');
         const [column, row] = f.sprite.style.backgroundPosition.split(' ').map(Number.parseFloat);
         assert.equal(column, 0);
         assert.ok(Math.abs(row - y) < 0.00001, `expected row at ${y}%, got ${row}%`);
         f.cat.dispatch('click');
+    }
+});
+
+test('each story visits six columns on its own row without moving the button', () => {
+    const f = fixture();
+    initializeSesame(f.document, f.window);
+    f.cat.dispatch('click');
+    f.frame(0);
+    f.frame(100);
+    const x = f.cat.style.getPropertyValue('--sesame-x');
+    assert.ok(Number.parseFloat(x) > 0);
+    for (let i = 0; i < 6; i++) f.cat.dispatch('click'); // treat
+    let time = 100;
+    for (const [action, y] of [['puff', 0], ['miss', 33], ['tail', 67], ['box', 100]]) {
+        f.cat.dispatch('click');
+        assert.equal(f.cat.dataset.action, action);
+        assert.equal(f.cat.dataset.sheet, 'stories');
+        const columns = new Set();
+        for (let i = 0; i < 125; i++) {
+            f.frame(time += 20);
+            const [col, row] = f.sprite.style.backgroundPosition.split(' ').map(Number.parseFloat);
+            assert.equal(Math.round(row), y);
+            columns.add(col);
+            assert.equal(f.cat.style.getPropertyValue('--sesame-x'), x);
+        }
+        assert.deepEqual([...columns], [0, 20, 40, 60, 80, 100]);
+    }
+    f.cat.dispatch('click');
+    assert.equal(f.cat.dataset.action, 'idle');
+    assert.equal(f.cat.dataset.sheet, 'classic');
+    assert.equal(f.sprite.style.backgroundPosition, '0% 0%');
+});
+
+test('quick movement leads into longer comic holds before each story loops', () => {
+    for (const [action, duration, payoff] of [
+        ['puff', 1840, [4]], ['miss', 1920, [4, 5]], ['tail', 1640, [5]], ['box', 1900, [5]],
+    ]) {
+        const counts = [0, 0, 0, 0, 0, 0];
+        for (let t = 0; t < duration; t += 10) counts[frameIndex(action, t)]++;
+        for (const frame of payoff) {
+            assert.ok(counts[frame] >= 2 * counts[2], `${action}: hold pose ${frame} longer than the action`);
+        }
+        assert.equal(frameIndex(action, duration - 1), 5);
+        assert.equal(frameIndex(action, duration), 0);
+    }
+});
+
+test('reduced motion shows meaningful stills and both languages describe the stories', () => {
+    const f = fixture();
+    initializeSesame(f.document, f.window);
+    f.reduce(true);
+    for (let i = 0; i < 7; i++) f.cat.dispatch('click');
+    for (const [column, en, zh] of [
+        [80, /puff/i, /炸毛|蓬/], [100, /miss/i, /扑空/],
+        [100, /tail/i, /尾巴/], [100, /box/i, /箱/],
+    ]) {
+        f.cat.dispatch('click');
+        assert.equal(Number.parseFloat(f.sprite.style.backgroundPosition), column);
+        assert.match(f.cat.attributes['aria-label'], en);
+        assert.equal(f.cat.attributes.title, 'Sesame');
+        f.language('zh-CN');
+        assert.match(f.cat.attributes['aria-label'], zh);
+        assert.equal(f.cat.attributes.title, '芝麻');
+        assert.equal(f.pending.size, 0);
+        f.language('en');
+    }
+});
+
+test('missing, failed or pending story images never interrupt the eight classic actions', () => {
+    for (const options of [{ noStories: true }, { storiesFail: true }, { storiesPending: true }]) {
+        const f = fixture(options);
+        initializeSesame(f.document, f.window);
+        for (const action of ['idle', 'run', 'wave', 'jump', 'stretch', 'sleep', 'scratch', 'treat', 'idle']) {
+            assert.equal(f.cat.dataset.action, action);
+            assert.equal(f.cat.disabled, false);
+            f.cat.dispatch('click');
+        }
+        if (options.storiesPending) {
+            f.loadStories();
+            assert.equal(f.cat.dataset.action, 'run');
+            for (let i = 0; i < 7; i++) f.cat.dispatch('click');
+            assert.equal(f.cat.dataset.action, 'puff');
+        }
     }
 });
 

@@ -1,9 +1,18 @@
 /* A small, self-contained controller for the navbar's Sesame sprite. */
-const SESAME_ACTIONS = ['idle', 'run', 'wave', 'jump', 'stretch', 'sleep', 'scratch', 'treat'];
+const SESAME_CLASSIC_ACTIONS = ['idle', 'run', 'wave', 'jump', 'stretch', 'sleep', 'scratch', 'treat'];
 const SESAME_FRAME_MS = {
     idle: 450, run: 140, wave: 220, jump: 180,
     stretch: 320, sleep: 900, scratch: 160, treat: 240,
 };
+// Row order on the six-column story sheet. Each pose has its own hold (ms).
+const SESAME_STORIES = {
+    puff: { holds: [300, 160, 100, 180, 760, 340], still: 4 },
+    miss: { holds: [300, 160, 120, 140, 520, 680], still: 5 },
+    tail: { holds: [300, 180, 140, 120, 180, 720], still: 5 },
+    box:  { holds: [320, 180, 160, 160, 260, 820], still: 5 },
+};
+const SESAME_STORY_ACTIONS = Object.keys(SESAME_STORIES);
+const SESAME_ACTIONS = [...SESAME_CLASSIC_ACTIONS, ...SESAME_STORY_ACTIONS];
 const SESAME_LABELS = {
     en: {
         cat: 'Sesame',
@@ -11,6 +20,8 @@ const SESAME_LABELS = {
             idle: 'idle', run: 'run', wave: 'wave', jump: 'jump',
             stretch: 'stretching', sleep: 'curled up asleep',
             scratch: 'scratching the board', treat: 'licking a cat treat',
+            puff: 'startled, with tail puffed up', miss: 'missing a pounce, then licking a paw',
+            tail: 'trying to catch her tail and closing her paws on thin air', box: 'hiding in a box with one ear showing',
         },
         next: 'Click for the next action',
         fallback: 'animation unavailable',
@@ -20,15 +31,17 @@ const SESAME_LABELS = {
         actions: {
             idle: '休息', run: '跑步', wave: '挥手', jump: '跳跃',
             stretch: '伸懒腰', sleep: '蜷着睡觉', scratch: '挠猫抓板', treat: '舔猫条',
+            puff: '吓得尾巴都炸毛了', miss: '扑空了，坐下舔舔爪子',
+            tail: '伸爪抓自己的尾巴，却抓了个空', box: '钻进纸箱，只露出一只耳朵',
         },
         next: '点击切换动作',
         fallback: '动画暂不可用',
     },
 };
 
-function nextAction(action) {
-    const index = SESAME_ACTIONS.indexOf(action);
-    return SESAME_ACTIONS[(index + 1) % SESAME_ACTIONS.length];
+function nextAction(action, includeStories = true) {
+    const actions = includeStories ? SESAME_ACTIONS : SESAME_CLASSIC_ACTIONS;
+    return actions[(actions.indexOf(action) + 1) % actions.length];
 }
 
 function advancePosition(x, facing, seconds, maxX, speed = 22) {
@@ -51,8 +64,17 @@ function advancePosition(x, facing, seconds, maxX, speed = 22) {
 }
 
 function frameIndex(action, elapsedMs) {
+    const elapsed = Math.max(0, elapsedMs);
+    const holds = SESAME_STORIES[action]?.holds;
+    if (holds) {
+        let time = elapsed % holds.reduce((total, hold) => total + hold, 0);
+        for (let frame = 0; frame < holds.length; frame++) {
+            if (time < holds[frame]) return frame;
+            time -= holds[frame];
+        }
+    }
     const duration = SESAME_FRAME_MS[action] ?? SESAME_FRAME_MS.idle;
-    return Math.floor(Math.max(0, elapsedMs) / duration) % 4;
+    return Math.floor(elapsed / duration) % 4;
 }
 
 const initializedDocuments = new WeakSet();
@@ -76,6 +98,7 @@ function initializeSesame(doc, win) {
     let pointerActivatedFocus = false;
     let keyboardFocused = false;
     let unavailable = false;
+    let storiesReady = false;
 
     function maxX() {
         return Math.max(0, stage.clientWidth - cat.clientWidth);
@@ -106,12 +129,16 @@ function initializeSesame(doc, win) {
     }
 
     function render() {
+        const story = SESAME_STORIES[action];
+        const rows = story ? SESAME_STORY_ACTIONS : SESAME_CLASSIC_ACTIONS;
+        const columns = story ? story.holds.length : 4;
         cat.dataset.action = action;
+        cat.dataset.sheet = story ? 'stories' : 'classic';
         cat.style.setProperty('--sesame-x', `${x}px`);
         cat.style.setProperty('--sesame-facing', String(facing));
-        const row = SESAME_ACTIONS.indexOf(action);
-        const column = frameIndex(action, elapsed);
-        sprite.style.backgroundPosition = `${column * 100 / 3}% ${row * 100 / (SESAME_ACTIONS.length - 1)}%`;
+        const row = rows.indexOf(action);
+        const column = story && reducedMotion?.matches ? story.still : frameIndex(action, elapsed);
+        sprite.style.backgroundPosition = `${column * 100 / (columns - 1)}% ${row * 100 / (rows.length - 1)}%`;
         if (action === 'sleep') {
             // One smooth breath per four drawn frames, on the same pause-aware clock.
             const phase = elapsed * 2 * Math.PI / (4 * SESAME_FRAME_MS.sleep);
@@ -151,7 +178,7 @@ function initializeSesame(doc, win) {
 
     cat.addEventListener('click', () => {
         if (unavailable) return;
-        action = nextAction(action);
+        action = nextAction(action, storiesReady);
         elapsed = 0;
         previousTime = null;
         updateLabels();
@@ -203,6 +230,13 @@ function initializeSesame(doc, win) {
             synchronize();
         };
         image.src = stage.dataset.sesameImage;
+    }
+    // Opt in only after loading: a missing, slow or broken sheet never creates
+    // invisible steps in the original click cycle.
+    if (stage.dataset.sesameStoriesImage && win.Image) {
+        const image = new win.Image();
+        image.onload = () => { storiesReady = true; };
+        image.src = stage.dataset.sesameStoriesImage;
     }
 }
 

@@ -35,6 +35,9 @@ class SesameMarkupTests(unittest.TestCase):
         stages = [attrs for _, attrs in self.page.elements if 'data-sesame-stage' in attrs]
         self.assertEqual(len(stages), 1)
         self.assertTrue((ROOT / urlsplit(stages[0]['data-sesame-image']).path).is_file())
+        stories = urlsplit(stages[0]['data-sesame-stories-image']).path
+        self.assertTrue((ROOT / stories).is_file())
+        self.assertIn(stories, (ROOT / 'css/sesame.css').read_text())
         scripts = [attrs for tag, attrs in self.page.elements if tag == 'script' and attrs.get('src', '').split('?')[0] == 'js/sesame.js']
         self.assertEqual(len(scripts), 1)
         self.assertIn('defer', scripts[0])

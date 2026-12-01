@@ -1,0 +1,46 @@
+Sesame — four navbar stories (2026-12-01)
+
+Art direction for regenerating these website sprites
+Use sprites.png as the character and linework reference. Sesame is a small,
+round-faced black cat with yellow-green eyes, coral inner ears and cool charcoal
+highlights. Keep her chest and paws black. Her real white patch is low between
+the hind legs and is not visible in these poses. Use a clear comic silhouette
+that reads at 48 px. No captions, motion lines, sticker borders or background.
+
+Draw each sequence on its own transparent 3 × 2 sheet. Read left to right,
+then top to bottom. Keep a fixed camera and enough alpha between all six poses.
+
+1. Puff up like a little dinosaur: stand sideways, flatten the ears, arch the
+   back as the fur starts to bristle, fan the tail out as wide as the head,
+   raise the ears while the tail is still enormous, then let the fur settle.
+   The “spines” are tufts of fur, not scales or a costume.
+2. Miss a pounce, then pretend to wash: crouch, lift and wiggle the rump,
+   spring a short distance forward (not upward), land with paws together,
+   peek sideways at the empty paws, sit up and lick one paw nonchalantly.
+3. Catch her own tail: sit and notice the tip, track it with the eyes and
+   lift both paws, reach out, clap the paws shut, let the tail slip to the
+   side and pause over the empty paws. Keep the seated body planted.
+4. Peek out of a box: two ear tips, then eyes, then a whole face, then chin
+   and paws on the rim. Sink back to eye level; leave just one pink ear tip.
+   Keep the short cardboard box, open flaps and strip of tape stationary.
+
+For the published stories.webp, pack each scene into one row of six 192 px
+square cells in the order above. Register poses to the feet or box base;
+the pounce alone lifts off the ground. Frame holds are defined in js/sesame.js.
+
+Exact image-generation prompts (shared instructions + one scene per call)
+
+COMMON
+Use case: illustration-story. One transparent sprite atlas for an interactive 48px academic website mascot. REFERENCE is for comic design/face/render only. Output geometry is DIFFERENT from reference: landscape 3:2 canvas, EXACTLY THREE COLUMNS by TWO ROWS, six equal imaginary SQUARE cells in reading order. One separate full subject per cell, identical camera and scale, centered, isolated, generous 12% transparent margins all around. Consistent ground level at ~85% of each cell. No cropping, grid, lettering, shadows on floor, numbers, effects, background or watermark. Match reference's rounded compact black cat Sesame, expressive huge yellow-green eyes, rounded short muzzle, pink inner ears, silky cool black fur with charcoal highlights. IMPORTANT: correct the reference's chest marking: solid BLACK chin, chest and paws, NO white bib or socks; tiny white lower belly triangle hidden in all these poses. Dark silhouette must read at postage stamp size, bold beautiful comic linework. Only one attached tail per cat, no human hands. Registration matters: fixed scale, no camera zoom, don't normalize each pose separately. Draw SIX genuinely different sequential beats. 
+
+PUFF
+Action "little dinosaur puff": side-on body, feet anchored, head facing right, tail left. FIRST ROW: 1 relaxed standing cat with ordinary slender curved tail and upright ears; 2 looks startled, both ears swivel sideways into airplane ears, eyes widen, tail starting to fluff; 3 shoulders and rump arch, jagged BLACK fur tufts rise along spine and tail gets fat. SECOND ROW: 4 PEAK: pronounced arched back with distinct irregular upright hair ridges like a little dinosaur spine (soft natural fur NOT actual spines) and enormous bottlebrush tail as thick as her whole head, flat airplane ears; 5 spine relaxes and ears upright again, tail deliberately STILL HUGE and bushy; 6 almost calm, slimmer tail halfway back to original. No props.
+
+MISS
+Action "pounced at thin air, pretends to groom": side view facing right, compact motion inside each cell. FIRST ROW: 1 very low hunting crouch, eyeing EMPTY air; 2 wiggles hindquarters comically higher, weight rocked back, paws ready; 3 short horizontal pounce to right, long stretched-out airborne silhouette reaching forward with both paws, not an upward jump. SECOND ROW: 4 landing chest down, paws pin the EMPTY ground together, looks between them; 5 remains flattened, embarrassed sideways look back at viewer, airplane ears; 6 sits upright as if nothing happened, tongue out licking one raised black forepaw clearly, indifferent eyes. Never draw prey, toys, balls, floor or effects.
+
+TAIL
+Action "catching her own tail": front three-quarter view seated; haunches stay put. One and only one tail MUST be anatomically connected to the visible rump on viewer's left; tip curls around the body in front. FIRST ROW: 1 notices own curved black tail tip rising in front of her forepaws, head tilted; 2 vividly tracks tail, raises both forepaws with visible empty space between them and tail; 3 lunges downward with both paws as tail whips across lap. SECOND ROW: 4 pins tail tip between both forepaws, delighted; 5 tail tip slides out sideways and curves high beside her, both paws still pressing ground together; 6 silly frozen beat looking between empty paws, freed tail triumphantly raised. Clearly distinct silhouette changes. No other prop or creature.
+
+BOX
+Action "peekaboo in a cardboard box". Exactly ONE plain low brown kraft cardboard box in EACH cell, fixed size/location/camera in all six. Front of box unobstructed with dark open top, just a small taped seam, no words, labels or logos. Feet of the box stay level at ~85% height. Cat is INSIDE box, never in front or beside it. FIRST ROW: 1 only TWO tiny black ear tips poking above box rim, no face; 2 two bigger ears and TWO lime eyes peering just above rim, no chin visible; 3 round black face rises until entire face and cheeks are above rim. SECOND ROW: 4 sweet full face, chin resting on rim, eyes relax, maybe two small black paws lightly on rim; 5 head ducks, just eyes and ears visible again; 6 very clearly ONLY ONE lopsided triangular black ear with pink inside sticking out of box, everything else hidden. Box cannot change scale or shape. No detached cat, no tail, no surrounding scene.
