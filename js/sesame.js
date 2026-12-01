@@ -13,6 +13,14 @@ const SESAME_STORIES = {
 };
 const SESAME_STORY_ACTIONS = Object.keys(SESAME_STORIES);
 const SESAME_ACTIONS = [...SESAME_CLASSIC_ACTIONS, ...SESAME_STORY_ACTIONS];
+// Each beat lasts a whole number of loops, so e.g. the missed pounce includes the paw wash.
+const SESAME_ROUTINES = [
+    [['sleep', 3], ['stretch', 2]],
+    [['run', 4], ['miss', 1]],
+    [['tail', 1], ['stretch', 1]],
+    [['box', 2]],
+];
+const SESAME_MANUAL_HOLD_MS = 20000;
 const SESAME_LABELS = {
     en: {
         cat: 'Sesame',
@@ -99,6 +107,37 @@ function initializeSesame(doc, win) {
     let keyboardFocused = false;
     let unavailable = false;
     let storiesReady = false;
+    let untilChange = 12000;
+    let upcoming = null; // null: waiting or under visitor control; []: finishing the final beat
+    let lastRoutine = null;
+    const random = () => (win.Math ?? Math).random();
+
+    function showAction(next) {
+        action = next;
+        elapsed = 0;
+        updateLabels();
+    }
+
+    function advanceRoutine() {
+        if (upcoming === null && action === 'idle') {
+            const ready = SESAME_ROUTINES.filter(beats =>
+                storiesReady || beats.every(([pose]) => !SESAME_STORIES[pose]));
+            const choices = ready.length > 1 ? ready.filter(beats => beats !== lastRoutine) : ready;
+            lastRoutine = choices[Math.floor(random() * choices.length)];
+            upcoming = lastRoutine.slice();
+        }
+        if (upcoming?.length) {
+            const [pose, loops] = upcoming.shift();
+            const holds = SESAME_STORIES[pose]?.holds;
+            const cycle = holds ? holds.reduce((sum, ms) => sum + ms, 0) : 4 * SESAME_FRAME_MS[pose];
+            showAction(pose);
+            untilChange = loops * cycle;
+        } else {
+            upcoming = null;
+            showAction('idle');
+            untilChange = 16000 + Math.round(random() * 12000);
+        }
+    }
 
     function maxX() {
         return Math.max(0, stage.clientWidth - cat.clientWidth);
@@ -150,12 +189,17 @@ function initializeSesame(doc, win) {
     function tick(time) {
         frameRequest = null;
         if (isPaused()) return;
-        const delta = previousTime === null ? 0 : Math.max(0, Math.min(100, time - previousTime));
+        const visibleDelta = previousTime === null ? 0 : Math.max(0, time - previousTime);
+        const delta = Math.min(100, visibleDelta);
         previousTime = time;
         elapsed += delta;
         if (action === 'run' && !travelPaused()) {
             ({ x, facing } = advancePosition(x, facing, delta / 1000, maxX()));
         }
+        // Hold and rest in foreground seconds. During a scene, use the sprite's
+        // capped clock so a dropped frame cannot cut its final pose short.
+        untilChange -= upcoming === null ? visibleDelta : delta;
+        if (untilChange <= 0) advanceRoutine();
         render();
         schedule();
     }
@@ -178,10 +222,10 @@ function initializeSesame(doc, win) {
 
     cat.addEventListener('click', () => {
         if (unavailable) return;
-        action = nextAction(action, storiesReady);
-        elapsed = 0;
+        upcoming = null;
+        untilChange = SESAME_MANUAL_HOLD_MS;
+        showAction(nextAction(action, storiesReady));
         previousTime = null;
-        updateLabels();
         synchronize();
     });
     cat.addEventListener('pointerenter', () => { pointerOver = true; synchronize(); });

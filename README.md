@@ -31,7 +31,9 @@ Then open [http://localhost:8000](http://localhost:8000) in a browser. Press `Co
 
 ## Updating the site
 
-Click Sesame (芝麻) in the navigation bar to cycle through twelve actions. After idle, run, wave, jump, stretch, sleep, scratch the board, and lick a treat come four short scenes: puff up, miss a pounce and wash a paw, chase her tail, and peek out of a box. Click again to return to idle. Only running moves her along the navigation bar. The tooltip shows only her name; accessible action labels follow the selected language. Reduced-motion preferences and background tabs suspend animation. The tab favicon is intentionally transparent; the original icon files are retained.
+Sesame (芝麻) sits quietly for the first 12 seconds, then occasionally acts on her own: she might wake from a nap and stretch, run and miss a pounce, play with her tail, or peek from a box. She rests for 16–28 seconds between routines. Click or activate the button with the keyboard to interrupt immediately and hold the next action for 20 seconds. Each click restarts that hold.
+
+The manual order is idle, run, wave, jump, stretch, sleep, scratch the board, lick a treat, puff up, miss a pounce and wash a paw, chase her tail, peek out of a box, then back to idle. Only running moves her along the navigation bar. The tooltip shows only her name; accessible action labels follow the selected language. Hidden tabs pause both the routine and its clock. With reduced motion enabled, the cat stays still and you can still click through the poses. The tab favicon is intentionally transparent; the original icon files are retained.
 
 The first eight actions use `assets/sesame/actions.webp` (four frames per row); the four new scenes use `assets/sesame/stories.webp` (six poses per row, with individually timed holds). If the second sheet is unavailable, the first eight actions still work. [Preview the four scenes side by side](assets/sesame/stories-preview.gif). Animation timing lives in `js/sesame.js`, display size in `css/sesame.css`, and art references in `assets/sesame/`. These are website-only assets; the installed Sesame pet is not modified.
 

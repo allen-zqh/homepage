@@ -61,6 +61,7 @@ function fixture(options = {}) {
         }
     }
     const window = {
+        Math: { random: options.random ?? Math.random },
         requestAnimationFrame(fn) { const id = ++nextId; pending.set(id, fn); return id; },
         cancelAnimationFrame(id) { pending.delete(id); },
         matchMedia() { return media; },
@@ -77,6 +78,111 @@ function fixture(options = {}) {
         loadStories() { storiesImage?.onload?.(); },
     };
 }
+
+// Step through visible time; hidden/reduced-motion frames have no scheduled callback.
+function startClock(f) {
+    let time = 0;
+    initializeSesame(f.document, f.window);
+    f.frame(time);
+    return {
+        advance(ms) {
+            f.frame(time); // seed a frame after a click or resuming a paused clock
+            const end = time + ms;
+            while (time < end) f.frame(time = Math.min(time + 100, end));
+        },
+        skip(ms) { f.frame(time += ms); },
+        action: () => f.cat.dataset.action,
+    };
+}
+
+test('quiet opening, complete routines and a quiet intermission on both sheets', () => {
+    for (const [draw, beats] of [
+        [0, [['sleep', 10800], ['stretch', 2560]]],
+        [0.3, [['run', 2240], ['miss', 1920]]],
+        [0.65, [['tail', 1640], ['stretch', 1280]]],
+        [0.9, [['box', 3800]]],
+    ]) {
+        const f = fixture({ random: () => draw });
+        const clock = startClock(f);
+        clock.advance(11999);
+        assert.equal(clock.action(), 'idle');
+        clock.advance(1);
+        for (const [pose, duration] of beats) {
+            assert.equal(clock.action(), pose);
+            clock.advance(duration - 1);
+            assert.equal(clock.action(), pose);
+            if (['miss', 'box', 'tail'].includes(pose)) {
+                assert.equal(parseFloat(f.sprite.style.backgroundPosition), 100);
+            }
+            clock.advance(1);
+        }
+        assert.equal(clock.action(), 'idle');
+        clock.advance(15999);
+        assert.equal(clock.action(), 'idle');
+        const remaining = Math.round(draw * 12000) + 1;
+        clock.advance(remaining);
+        assert.notEqual(clock.action(), 'idle');
+        assert.notEqual(clock.action(), beats[0][0], 'avoid replaying the same scene twice');
+    }
+});
+
+test('interrupting an automatic run discards its queued pounce; every click renews 20s', () => {
+    const f = fixture({ random: () => 0.3 });
+    const clock = startClock(f);
+    clock.advance(12000);
+    assert.equal(clock.action(), 'run');
+    f.cat.dispatch('click');
+    assert.equal(clock.action(), 'wave');
+    clock.advance(19999);
+    assert.equal(clock.action(), 'wave');
+    f.cat.dispatch('click');
+    clock.advance(10000);
+    f.language('zh-CN');
+    assert.equal(f.cat.attributes.title, '芝麻');
+    assert.match(f.cat.attributes['aria-label'], /跳跃/);
+    clock.advance(9999);
+    assert.equal(clock.action(), 'jump');
+    clock.advance(1);
+    assert.equal(clock.action(), 'idle');
+});
+
+test('paused time never uses up a routine or a manual hold', () => {
+    const f = fixture({ random: () => 0 });
+    const clock = startClock(f);
+    clock.advance(11900);
+    f.document.hidden = true;
+    f.document.dispatch('visibilitychange');
+    clock.skip(60000);
+    f.document.hidden = false;
+    f.document.dispatch('visibilitychange');
+    clock.advance(99);
+    assert.equal(clock.action(), 'idle');
+    clock.advance(1);
+    assert.equal(clock.action(), 'sleep');
+    f.reduce(true);
+    f.cat.dispatch('click');
+    assert.equal(clock.action(), 'scratch');
+    clock.skip(60000);
+    f.reduce(false);
+    clock.advance(19999);
+    assert.equal(clock.action(), 'scratch');
+    clock.advance(1);
+    assert.equal(clock.action(), 'idle');
+});
+
+test('late story sheet never interrupts a classic-only nap; it can supply the next routine', () => {
+    const f = fixture({ storiesPending: true, random: () => 0.9 });
+    const clock = startClock(f);
+    clock.advance(12000);
+    assert.equal(clock.action(), 'sleep');
+    f.loadStories();
+    clock.advance(10800);
+    assert.equal(clock.action(), 'stretch');
+    clock.advance(2560);
+    assert.equal(clock.action(), 'idle');
+    clock.advance(26800);
+    assert.equal(clock.action(), 'box');
+});
 
 test('click cycle appends the four stories after treat and returns to idle', () => {
     const actions = ['idle', 'run', 'wave', 'jump', 'stretch', 'sleep', 'scratch', 'treat', 'puff', 'miss', 'tail', 'box', 'idle'];
